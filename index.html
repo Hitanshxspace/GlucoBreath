@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlucoBreath</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#EFF3F9;--surface:#fff;--s2:#F5F7FB;--s3:#EAEef6;--border:#DDE3EE;--border2:#C5CEDF;
+  --navy:#1a3461;--navym:#254D8B;--navyl:#3A6CC4;
+  --teal:#00B0A2;--teald:#DFF4F3;--tealm:#007E73;
+  --green:#059669;--greend:#D1FAE5;
+  --amber:#D97706;--amberd:#FEF3C7;
+  --red:#DC2626;--redd:#FEE2E2;
+  --t1:#0D1520;--t2:#2D3E55;--t3:#5C728A;--t4:#8FA4BC;
+  --mono:'Space Mono',monospace;--sans:'Inter',sans-serif;
+  --r:16px;--rsm:10px;--rxs:6px;
+  --sh:0 4px 20px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.05);
+  --shlg:0 24px 70px rgba(0,0,0,.16),0 6px 20px rgba(0,0,0,.09)
+}
+html{font-size:14px}
+body{font-family:var(--sans);background:var(--bg);color:var(--t1);min-height:100vh;overflow-x:hidden}
+
+.fade-in{animation:fadeIn .45s ease both}
+.slide-up{animation:slideUp .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* ════ LOGIN ════ */
+#loginPage{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(150deg,#D8EAFF 0%,#EFF3F9 40%,#D4F4F2 100%);
+  padding:24px;position:relative;overflow:hidden
+}
+#loginPage::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 80% at 15% 50%,rgba(0,176,162,.1) 0%,transparent 65%),
+    radial-gradient(ellipse 50% 60% at 85% 15%,rgba(26,52,97,.07) 0%,transparent 55%),
+    radial-gradient(ellipse 40% 40% at 70% 85%,rgba(0,176,162,.05) 0%,transparent 50%);
+  pointer-events:none
+}
+/* Floating blobs */
+#loginPage::after{
+  content:'';position:absolute;width:500px;height:500px;
+  border-radius:50%;top:-120px;right:-150px;
+  background:radial-gradient(circle,rgba(0,176,162,.06) 0%,transparent 70%);
+  pointer-events:none
+}
+
+.lcard{
+  background:var(--surface);border-radius:24px;box-shadow:var(--shlg);
+  width:100%;max-width:460px;overflow:hidden;position:relative;z-index:1;
+  border:1px solid rgba(255,255,255,.8)
+}
+.lhero{
+  background:linear-gradient(145deg,#0f2347 0%,#1a3461 50%,#0d3060 100%);
+  padding:40px 38px 28px;position:relative;overflow:hidden
+}
+.lhero-orb1{
+  position:absolute;top:-60px;right:-60px;width:200px;height:200px;
+  background:radial-gradient(circle,rgba(0,176,162,.18) 0%,transparent 70%);border-radius:50%
+}
+.lhero-orb2{
+  position:absolute;bottom:-70px;left:-50px;width:170px;height:170px;
+  background:radial-gradient(circle,rgba(255,255,255,.05) 0%,transparent 70%);border-radius:50%
+}
+.lhero-orb3{
+  position:absolute;top:50%;left:60%;width:80px;height:80px;
+  background:radial-gradient(circle,rgba(0,176,162,.12) 0%,transparent 70%);border-radius:50%
+}
+.lbrand{
+  font-size:1.9rem;font-weight:700;color:#fff;letter-spacing:-.05em;
+  position:relative;z-index:1;display:flex;align-items:center;gap:10px
+}
+.lbrand-icon{
+  width:38px;height:38px;background:linear-gradient(135deg,var(--teal),#00D4C2);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 12px rgba(0,176,162,.4)
+}
+.lbrand span{color:var(--teal)}
+.ltag{
+  font-size:.75rem;color:rgba(255,255,255,.42);margin-top:4px;
+  letter-spacing:.07em;position:relative;z-index:1;
+  padding-left:2px
+}
+
+/* ECG — slower, more realistic */
+.ecg-wrap{margin-top:22px;position:relative;z-index:1;height:60px;overflow:hidden}
+#ecgCanvas{width:100%;height:60px}
+
+.lbody{padding:32px 38px 36px}
+.lbody h2{font-size:1.15rem;font-weight:600;color:var(--t1);margin-bottom:4px}
+.lbody p{font-size:.82rem;color:var(--t3);margin-bottom:28px;line-height:1.65}
+
+.lfield{margin-bottom:16px}
+.lfield label{
+  display:block;font-size:.67rem;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--t3);margin-bottom:7px
+}
+.lfield input{
+  width:100%;padding:12px 15px;border:1.5px solid var(--border);border-radius:var(--rsm);
+  background:var(--s2);font-family:var(--sans);font-size:.9rem;color:var(--t1);outline:none;
+  transition:border-color .2s,box-shadow .2s,background .2s
+}
+.lfield input:focus{
+  border-color:var(--navyl);box-shadow:0 0 0 3px rgba(58,108,196,.14);background:var(--surface)
+}
+.lerr{font-size:.75rem;color:var(--red);margin:-9px 0 13px;display:none}
+.lbtn{
+  width:100%;padding:13px;
+  background:linear-gradient(135deg,var(--navy) 0%,#254D8B 100%);
+  color:#fff;border:none;border-radius:var(--rsm);
+  font-family:var(--sans);font-size:.9rem;font-weight:600;cursor:pointer;
+  transition:all .2s;margin-top:4px;
+  box-shadow:0 4px 16px rgba(26,52,97,.35)
+}
+.lbtn:hover{
+  background:linear-gradient(135deg,#254D8B 0%,#2f5fa8 100%);
+  box-shadow:0 6px 22px rgba(26,52,97,.45);transform:translateY(-1px)
+}
+.lbtn:active{transform:translateY(0) scale(.99)}
+.lhint{
+  margin-top:14px;font-size:.71rem;color:var(--t4);
+  text-align:center;line-height:1.75;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:var(--rsm);padding:9px 12px
+}
+.lhint b{color:var(--t2)}
+
+/* ── How to Use Guide Panel ── */
+.guide-panel{
+  margin-top:20px;border:1px solid var(--border);border-radius:var(--rsm);
+  overflow:hidden;background:var(--s2)
+}
+.guide-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 15px;cursor:pointer;user-select:none;
+  font-size:.78rem;font-weight:600;color:var(--t2);
+  transition:background .2s;gap:8px
+}
+.guide-toggle:hover{background:var(--s3)}
+.guide-toggle-icon{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--teal);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;flex-shrink:0
+}
+.guide-arrow{color:var(--t4);transition:transform .25s;font-size:.7rem}
+.guide-body{
+  display:none;padding:14px 15px 16px;border-top:1px solid var(--border)
+}
+.guide-body.open{display:block}
+
+/* Guide SVG illustration */
+.guide-svg-wrap{
+  text-align:center;margin-bottom:14px;
+  background:linear-gradient(135deg,#f0f4ff,#e8f7f6);
+  border-radius:var(--rsm);padding:14px;border:1px solid var(--border)
+}
+
+.guide-steps{display:flex;flex-direction:column;gap:9px}
+.gstep{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 11px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--rxs)
+}
+.gstep-num{
+  width:22px;height:22px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--navy),var(--navym));
+  color:#fff;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;font-weight:700
+}
+.gstep-txt{font-size:.75rem;color:var(--t2);line-height:1.55}
+.gstep-txt b{color:var(--t1);font-weight:600}
+
+/* Manage Accounts Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(10,20,38,.55);backdrop-filter:blur(5px);
+  z-index:900;display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .25s
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--surface);border-radius:var(--r);box-shadow:var(--shlg);
+  width:100%;max-width:420px;padding:28px;position:relative;
+  transform:translateY(20px);transition:transform .3s cubic-bezier(.22,1,.36,1)
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal h3{font-size:1rem;font-weight:600;margin-bottom:18px;color:var(--t1)}
+.modal-close{
+  position:absolute;top:15px;right:15px;background:var(--s3);border:none;border-radius:50%;
+  width:30px;height:30px;cursor:pointer;font-size:.85rem;color:var(--t3);
+  display:flex;align-items:center;justify-content:center;transition:background .2s
+}
+.modal-close:hover{background:var(--border2)}
+.acct-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;max-height:200px;overflow-y:auto}
+.acct-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 13px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm)
+}
+.acct-name{font-size:.82rem;font-weight:500;color:var(--t2)}
+.acct-role{font-size:.63rem;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:99px}
+.role-admin{background:var(--teald);color:var(--tealm)}
+.role-user{background:var(--s3);color:var(--t3)}
+.acct-del{
+  background:none;border:none;cursor:pointer;color:var(--t4);font-size:.78rem;
+  padding:3px 7px;border-radius:var(--rxs);transition:all .15s
+}
+.acct-del:hover{background:var(--redd);color:var(--red)}
+.acct-add-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.acct-add-form .lfield{margin:0}
+.acct-add-form .lfield input{font-size:.8rem;padding:9px 10px}
+.btn-add-acct{
+  padding:9px 14px;background:var(--navy);color:#fff;border:none;border-radius:var(--rsm);
+  font-size:.8rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s
+}
+.btn-add-acct:hover{background:var(--navym)}
+.acct-link{
+  display:inline-block;margin-top:14px;font-size:.74rem;color:var(--navyl);cursor:pointer;
+  text-decoration:underline;text-decoration-color:transparent;transition:text-decoration-color .2s
+}
+.acct-link:hover{text-decoration-color:var(--navyl)}
+
+/* ════ APP ════ */
+#app{display:none;flex-direction:column;min-height:100vh}
+#app.on{display:flex}
+
+.topbar{
+  height:58px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;
+  position:sticky;top:0;z-index:200;
+  box-shadow:0 1px 10px rgba(0,0,0,.07)
+}
+.tbrand{
+  font-size:1.08rem;font-weight:700;color:var(--navy);letter-spacing:-.03em;
+  display:flex;align-items:center;gap:8px
+}
+.tbrand-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),#00D4C2);
+  box-shadow:0 0 6px rgba(0,176,162,.5)
+}
+.tbrand span{color:var(--teal)}
+.tright{display:flex;align-items:center;gap:11px}
+.wspill{
+  display:flex;align-items:center;gap:7px;font-size:.73rem;font-weight:500;
+  color:var(--t3);padding:5px 13px;border-radius:99px;background:var(--s3);
+  border:1px solid var(--border);transition:all .3s
+}
+.wspill.live{color:var(--green);background:var(--greend);border-color:#a7f3d0}
+.wspill.err{color:var(--red);background:var(--redd);border-color:#fca5a5}
+.wspill.connecting{color:var(--amber);background:var(--amberd);border-color:#fcd34d}
+.wsdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.wspill.live .wsdot{animation:blink 1.4s ease-in-out infinite}
+.wspill.connecting .wsdot{animation:blink .7s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+.tclock{font-family:var(--mono);font-size:.74rem;color:var(--t4)}
+.tuser{
+  font-size:.73rem;font-weight:600;color:var(--t2);
+  padding:5px 11px;border-radius:99px;
+  background:linear-gradient(135deg,var(--s2),var(--s3));
+  border:1px solid var(--border)
+}
+.tbtn{
+  font-size:.72rem;font-weight:600;color:var(--t3);padding:5px 12px;
+  border:1px solid var(--border);border-radius:var(--rxs);background:none;cursor:pointer;
+  transition:all .2s
+}
+.tbtn:hover{background:var(--redd);color:var(--red);border-color:#fca5a5}
+
+/* ── Layout ── */
+.app-body{display:flex;flex:1;min-height:0}
+.sidebar{
+  width:278px;background:var(--surface);border-right:1px solid var(--border);
+  overflow-y:auto;padding:18px 14px;display:flex;flex-direction:column;gap:13px;
+  flex-shrink:0
+}
+.main{overflow-y:auto;flex:1;padding:20px;display:flex;flex-direction:column;gap:16px}
+
+/* ── Sidebar cards ── */
+.sc{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;animation:fadeIn .4s ease both
+}
+.sc-title{
+  font-size:.61rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--t4);margin-bottom:13px;display:flex;align-items:center;gap:6px
+}
+.sc-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Connection card */
+.conn-status-bar{
+  display:flex;align-items:center;gap:8px;padding:8px 11px;
+  border-radius:var(--rxs);margin-bottom:11px;font-size:.75rem;font-weight:500;
+  background:var(--s3);border:1px solid var(--border);color:var(--t3);transition:all .3s
+}
+.conn-status-bar.live{background:var(--greend);border-color:#a7f3d0;color:var(--green)}
+.conn-status-bar.err{background:var(--redd);border-color:#fca5a5;color:var(--red)}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+.conn-status-bar.live .conn-dot{animation:blink 1.4s ease-in-out infinite}
+
+/* Sensor rows */
+.srow{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 11px;border-radius:var(--rxs);background:var(--surface);
+  border:1px solid var(--border);margin-bottom:7px;
+  transition:background .2s,border-color .2s
+}
+.srow:last-child{margin:0}
+.srow.pulse-update{animation:sensorPulse .5s ease}
+@keyframes sensorPulse{0%{background:var(--teald);border-color:#99e6e1}100%{background:var(--surface);border-color:var(--border)}}
+.sname{font-size:.72rem;font-weight:500;color:var(--t3)}
+.sval{font-family:var(--mono);font-size:.79rem;font-weight:700;color:var(--navy)}
+.sunit{font-size:.61rem;color:var(--t4);font-family:var(--sans);margin-left:2px}
+
+/* Disconnected overlay for sensors */
+.sensor-overlay{
+  text-align:center;padding:16px 8px;color:var(--t4);font-size:.75rem;line-height:1.7;
+  background:var(--surface);border:1px dashed var(--border);
+  border-radius:var(--rxs);margin-bottom:7px
+}
+.sensor-overlay svg{display:block;margin:0 auto 8px;opacity:.35}
+
+/* Range table */
+.rtable{width:100%;border-collapse:collapse}
+.rtable td{font-size:.72rem;padding:6px 3px;border-bottom:1px solid var(--border);color:var(--t2);vertical-align:middle}
+.rtable tr:last-child td{border:0}
+.rtable .rn{font-family:var(--mono);font-size:.68rem;color:var(--t3);text-align:right;padding-right:6px}
+.rpill{display:inline-block;font-size:.58rem;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px}
+.rlow{background:var(--redd);color:var(--red)}
+.rnorm{background:var(--greend);color:var(--green)}
+.rpre{background:var(--amberd);color:var(--amber)}
+.rhigh{background:var(--redd);color:var(--red)}
+
+/* Feed */
+.feedbox{
+  height:90px;overflow-y:auto;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--rxs);padding:8px 10px;font-family:var(--mono);font-size:.64rem;
+  line-height:1.9;color:var(--t4);scrollbar-width:thin
+}
+.lok{color:var(--green)}.lerrc{color:var(--red)}.lsys{color:var(--navyl)}
+
+/* ── Stats row ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+.scard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px 20px;position:relative;overflow:hidden;
+  box-shadow:0 1px 6px rgba(0,0,0,.05);
+  transition:transform .2s,box-shadow .2s;
+  animation:slideUp .4s cubic-bezier(.22,1,.36,1) both
+}
+.scard:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.scard::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  border-radius:99px 99px 0 0
+}
+.scard.cn::before{background:linear-gradient(90deg,var(--navy),var(--navyl))}
+.scard.ct::before{background:linear-gradient(90deg,var(--teal),#00D4C2)}
+.scard.cg::before{background:linear-gradient(90deg,var(--green),#34D399)}
+.scard.ca::before{background:linear-gradient(90deg,var(--amber),#FCD34D)}
+.scard:nth-child(1){animation-delay:.05s}
+.scard:nth-child(2){animation-delay:.1s}
+.scard:nth-child(3){animation-delay:.15s}
+.scard:nth-child(4){animation-delay:.2s}
+.slbl{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4);margin-bottom:8px}
+.sval2{font-family:var(--mono);font-size:1.65rem;font-weight:700;color:var(--navy);line-height:1;letter-spacing:-.04em}
+.ssub{font-size:.67rem;color:var(--t4);margin-top:6px}
+
+/* ── Gauge + chart ── */
+.gcrow{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.vcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:24px 22px 22px;box-shadow:var(--sh);display:flex;flex-direction:column;
+  align-items:center;animation:slideUp .4s cubic-bezier(.22,1,.36,1) .05s both
+}
+.vlbl{font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t4);margin-bottom:16px;align-self:flex-start}
+.gring{position:relative;width:260px;height:260px}
+#gc{width:260px;height:260px;display:block}
+.gct{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;pointer-events:none
+}
+.gcv{font-family:var(--mono);font-size:3.1rem;font-weight:700;color:var(--t1);line-height:1;letter-spacing:-.06em}
+.gcu{font-size:.68rem;font-weight:500;color:var(--t4);letter-spacing:.06em;margin-top:3px}
+.gctm{font-family:var(--mono);font-size:.61rem;color:var(--t4);margin-top:2px}
+.sbanner{
+  margin-top:16px;width:100%;padding:11px 18px;border-radius:var(--rsm);
+  text-align:center;font-size:.8rem;font-weight:600;letter-spacing:.03em;
+  transition:all .4s;position:relative;overflow:hidden
+}
+.sbanner::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  transform:translateX(-100%);transition:none
+}
+.sbanner.shimmer::after{animation:shimmer .75s ease}
+@keyframes shimmer{to{transform:translateX(100%)}}
+.bunk{background:var(--s3);color:var(--t3)}
+.bnorm{background:var(--greend);color:var(--green)}
+.bpre{background:var(--amberd);color:var(--amber)}
+.bhigh,.blow{background:var(--redd);color:var(--red)}
+
+@keyframes ringPulse{
+  0%{box-shadow:0 0 0 0 rgba(0,176,162,.5)}
+  70%{box-shadow:0 0 0 22px rgba(0,176,162,0)}
+  100%{box-shadow:0 0 0 0 rgba(0,176,162,0)}
+}
+.rpulse{animation:ringPulse .9s ease-out}
+
+/* chart card */
+.ccard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;box-shadow:0 1px 6px rgba(0,0,0,.05);
+  animation:slideUp .4s cubic-bezier(.22,1,.36,1) .1s both
+}
+.chead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ctitle{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4)}
+.tabs{display:flex;gap:2px;background:var(--s3);border-radius:7px;padding:3px}
+.tab{
+  font-size:.7rem;font-weight:500;padding:4px 12px;border:none;background:none;
+  color:var(--t3);border-radius:5px;cursor:pointer;transition:all .15s
+}
+.tab.on{background:var(--surface);color:var(--navy);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.09)}
+.carea{position:relative;height:200px}
+
+/* history */
+.hcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;box-shadow:0 1px 6px rgba(0,0,0,.05);
+  animation:slideUp .4s cubic-bezier(.22,1,.36,1) .15s both
+}
+.hhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.htitle{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t4)}
+.bclr{
+  font-size:.7rem;font-weight:600;color:var(--red);padding:4px 12px;
+  border:1px solid #fca5a5;border-radius:var(--rxs);background:var(--redd);cursor:pointer;
+  transition:background .2s
+}
+.bclr:hover{background:#fee2e2}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+thead th{
+  font-size:.59rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--t4);padding:0 12px 10px;text-align:left;border-bottom:1.5px solid var(--border);
+  white-space:nowrap
+}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--s2)}
+tbody tr.new-row{animation:rowIn .4s cubic-bezier(.22,1,.36,1)}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--t2);vertical-align:middle;white-space:nowrap}
+tbody tr:last-child td{border:0}
+.tnum{font-family:var(--mono);font-weight:700;color:var(--t1)}
+.traw{font-family:var(--mono);font-size:.7rem;color:var(--t4)}
+td .badge{display:inline-block;font-size:.59rem;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:99px}
+.tup{color:var(--red);font-family:var(--mono);font-size:.75rem;font-weight:700}
+.tdown{color:var(--green);font-family:var(--mono);font-size:.75rem;font-weight:700}
+.tflat{color:var(--t4);font-family:var(--mono);font-size:.75rem}
+
+/* Demo banner */
+.demo-banner{
+  background:linear-gradient(135deg,var(--amberd),#fef9c3);
+  border:1px solid #fcd34d;border-radius:var(--rsm);
+  padding:10px 16px;font-size:.76rem;color:#92400e;font-weight:500;
+  display:flex;align-items:center;gap:9px;margin-bottom:0;
+  animation:slideUp .3s ease both
+}
+.demo-banner svg{flex-shrink:0;opacity:.8}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+@media(max-width:960px){
+  .app-body{flex-direction:column}
+  .sidebar{width:100%;border-right:none;border-bottom:1px solid var(--border)}
+  .gcrow{grid-template-columns:1fr}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════ LOGIN ════════ -->
+<div id="loginPage">
+  <div class="lcard slide-up">
+    <div class="lhero">
+      <div class="lhero-orb1"></div><div class="lhero-orb2"></div><div class="lhero-orb3"></div>
+      <div class="lbrand">
+        <div class="lbrand-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M10 3C6.69 3 4 5.69 4 9c0 2.38 1.38 4.44 3.39 5.44L7 17h6l-.39-2.56A6 6 0 0016 9c0-3.31-2.69-6-6-6z" fill="white" opacity=".9"/>
+            <circle cx="10" cy="9" r="2.5" fill="#1a3461"/>
+          </svg>
+        </div>
+        Gluco<span>Breath</span>
+      </div>
+      <div class="ltag">Non-Invasive Glucose Monitor &nbsp;·&nbsp; ESP8266</div>
+      <div class="ecg-wrap"><canvas id="ecgCanvas"></canvas></div>
+    </div>
+    <div class="lbody">
+      <h2>Welcome back</h2>
+      <p>Sign in to monitor your glucose levels in real time.</p>
+      <div class="lfield"><label>Username</label><input type="text" id="lu" placeholder="Enter username" autocomplete="username"></div>
+      <div class="lfield"><label>Password</label><input type="password" id="lp" placeholder="Enter password" autocomplete="current-password"></div>
+      <div class="lerr" id="lerr">Incorrect username or password.</div>
+      <button class="lbtn" onclick="doLogin()">Sign in</button>
+      <div style="text-align:center"><span class="acct-link" onclick="openAcctModal()">Manage accounts</span></div>
+      <div class="lhint">Default &nbsp;·&nbsp; user: <b>admin</b> &nbsp; pass: <b>gluco123</b></div>
+
+      <!-- How to Use Guide -->
+      <div class="guide-panel">
+        <div class="guide-toggle" onclick="toggleGuide()">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="guide-toggle-icon">?</div>
+            <span>How to use GlucoBreath</span>
+          </div>
+          <span class="guide-arrow" id="guideArrow">▼</span>
+        </div>
+        <div class="guide-body" id="guideBody">
+
+          <!-- Device illustration SVG -->
+          <div class="guide-svg-wrap">
+            <svg width="280" height="130" viewBox="0 0 280 130" xmlns="http://www.w3.org/2000/svg">
+              <!-- Device body -->
+              <rect x="90" y="20" width="100" height="70" rx="12" fill="#1a3461" opacity=".9"/>
+              <rect x="95" y="25" width="90" height="50" rx="8" fill="#0f2347"/>
+              <!-- Screen content -->
+              <text x="140" y="50" font-family="monospace" font-size="10" fill="#00B0A2" text-anchor="middle" font-weight="bold">98.4</text>
+              <text x="140" y="61" font-family="sans-serif" font-size="5" fill="#5C728A" text-anchor="middle">mg/dL</text>
+              <!-- ECG line on screen -->
+              <polyline points="100,68 107,68 110,60 113,76 116,58 119,78 122,68 135,68 138,68 141,63 144,72 147,68 160,68" stroke="#00B0A2" stroke-width="1.2" fill="none" opacity=".8"/>
+              <!-- Status LED -->
+              <circle cx="183" cy="30" r="4" fill="#059669"/>
+              <circle cx="183" cy="30" r="4" fill="#059669" opacity=".5">
+                <animate attributeName="r" from="4" to="8" dur="1.5s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" from=".5" to="0" dur="1.5s" repeatCount="indefinite"/>
+              </circle>
+              <!-- USB port bottom -->
+              <rect x="127" y="90" width="26" height="5" rx="2" fill="#2D3E55"/>
+              <rect x="131" y="92" width="4" height="1" rx=".5" fill="#8FA4BC"/>
+              <rect x="137" y="92" width="4" height="1" rx=".5" fill="#8FA4BC"/>
+              <rect x="143" y="92" width="4" height="1" rx=".5" fill="#8FA4BC"/>
+              <!-- Breath tube left -->
+              <path d="M90 55 Q50 55 40 75" stroke="#CBD5E1" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <ellipse cx="35" cy="80" rx="10" ry="7" fill="#E8F4FF" stroke="#CBD5E1" stroke-width="1.5"/>
+              <text x="35" y="83" font-family="sans-serif" font-size="5" fill="#5C728A" text-anchor="middle">Blow</text>
+              <!-- WiFi signal right -->
+              <path d="M195 40 Q215 30 235 40" stroke="#3A6CC4" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".4"/>
+              <path d="M200 47 Q215 38 230 47" stroke="#3A6CC4" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".6"/>
+              <path d="M206 54 Q215 47 224 54" stroke="#3A6CC4" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".9"/>
+              <circle cx="215" cy="60" r="2.5" fill="#3A6CC4"/>
+              <text x="215" y="74" font-family="sans-serif" font-size="5.5" fill="#5C728A" text-anchor="middle">GlucoBreath</text>
+              <text x="215" y="82" font-family="sans-serif" font-size="4.5" fill="#8FA4BC" text-anchor="middle">WiFi AP</text>
+              <!-- Laptop icon -->
+              <rect x="10" y="95" width="50" height="32" rx="3" fill="#E8EDF6" stroke="#CBD5E1" stroke-width="1"/>
+              <rect x="13" y="98" width="44" height="24" rx="2" fill="#1a3461"/>
+              <text x="35" y="113" font-family="monospace" font-size="5" fill="#00B0A2" text-anchor="middle">dashboard</text>
+              <rect x="5" y="127" width="60" height="3" rx="1.5" fill="#CBD5E1"/>
+              <!-- Arrow from laptop to device via wifi -->
+              <path d="M60 112 Q80 105 90 70" stroke="#3A6CC4" stroke-width="1.2" fill="none" stroke-dasharray="3,2" opacity=".5" marker-end="url(#arr)"/>
+              <defs>
+                <marker id="arr" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto">
+                  <path d="M0,0 L5,2.5 L0,5Z" fill="#3A6CC4" opacity=".5"/>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="guide-steps">
+            <div class="gstep">
+              <div class="gstep-num">1</div>
+              <div class="gstep-txt"><b>Power on the device</b> — Connect the GlucoBreath sensor to USB power. The green LED will blink.</div>
+            </div>
+            <div class="gstep">
+              <div class="gstep-num">2</div>
+              <div class="gstep-txt"><b>Join the WiFi</b> — On your phone or laptop, connect to the <b>GlucoBreath</b> network (password: <code style="font-family:var(--mono);font-size:.7rem;background:var(--s3);padding:1px 4px;border-radius:3px">glucobreath</code>).</div>
+            </div>
+            <div class="gstep">
+              <div class="gstep-num">3</div>
+              <div class="gstep-txt"><b>Sign in &amp; connect</b> — Log in, then click <b>Connect to Device</b> in the sidebar.</div>
+            </div>
+            <div class="gstep">
+              <div class="gstep-num">4</div>
+              <div class="gstep-txt"><b>Breathe into the sensor</b> — Hold the mouthpiece and exhale steadily for 3–5 seconds. The reading appears instantly.</div>
+            </div>
+            <div class="gstep">
+              <div class="gstep-num">5</div>
+              <div class="gstep-txt"><b>Read your result</b> — The gauge and status banner show your blood glucose estimate in mg/dL.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ════════ ACCOUNTS MODAL ════════ -->
+<div class="modal-overlay" id="acctModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAcctModal()">✕</button>
+    <h3>Manage Accounts</h3>
+    <div class="acct-list" id="acctList"></div>
+    <div style="font-size:.67rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--t4);margin-bottom:10px">Add New Account</div>
+    <div class="acct-add-form">
+      <div class="lfield"><label>Username</label><input type="text" id="newU" placeholder="username"></div>
+      <div class="lfield"><label>Password</label><input type="password" id="newP" placeholder="password"></div>
+      <button class="btn-add-acct" onclick="addAccount()">Add</button>
+    </div>
+    <div class="lerr" id="acctErr" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ════════ APP ════════ -->
+<div id="app">
+  <header class="topbar">
+    <div class="tbrand">
+      <div class="tbrand-dot"></div>
+      Gluco<span>Breath</span>
+    </div>
+    <div class="tright">
+      <div class="wspill" id="wspill"><div class="wsdot"></div><span id="wsptxt">Not connected</span></div>
+      <div class="tclock" id="tclock">--:--:--</div>
+      <div class="tuser" id="tuserLabel">—</div>
+      <button class="tbtn" onclick="doLogout()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <div class="sc">
+        <div class="sc-title">Connection</div>
+        <div class="conn-status-bar" id="connBar">
+          <div class="conn-dot"></div>
+          <span id="connBarTxt">Not connected</span>
+        </div>
+        <div style="font-size:.73rem;color:var(--t2);line-height:1.65;margin-bottom:11px">
+          Join the <b>GlucoBreath</b> WiFi network
+          (<code style="font-family:var(--mono);font-size:.67rem;background:var(--border);padding:1px 5px;border-radius:3px">glucobreath</code>),
+          then tap connect.
+        </div>
+        <button class="lbtn" id="btnConn" onclick="doConnect()" style="box-shadow:none;font-size:.81rem;padding:10px">Connect to Device</button>
+        <button id="btnDisc" onclick="doDisc()" style="display:none;margin-top:8px;width:100%;padding:10px;background:var(--redd);color:var(--red);border:1px solid #fca5a5;border-radius:var(--rsm);font-family:var(--sans);font-size:.81rem;font-weight:600;cursor:pointer;transition:background .2s">Disconnect</button>
+      </div>
+
+      <div class="sc">
+        <div class="sc-title">Live Sensors</div>
+
+        <!-- Disconnected placeholder — shown when not live -->
+        <div class="sensor-overlay" id="sensorOffMsg">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8FA4BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          Connect your device to see live sensor data
+        </div>
+
+        <!-- Sensor rows — hidden until connected -->
+        <div id="sensorRows" style="display:none">
+          <div class="srow" id="sr-g">
+            <span class="sname">Blood Glucose</span>
+            <span><span class="sval" id="sv-g">---</span><span class="sunit">mg/dL</span></span>
+          </div>
+          <div class="srow" id="sr-mq2">
+            <span class="sname">MQ-2</span>
+            <span><span class="sval" id="sv-mq2">---</span><span class="sunit">ADC</span></span>
+          </div>
+          <div class="srow" id="sr-mq135">
+            <span class="sname">MQ-135</span>
+            <span><span class="sval" id="sv-mq135">---</span><span class="sunit">ADC</span></span>
+          </div>
+          <div class="srow" id="sr-acet">
+            <span class="sname">Acetone</span>
+            <span><span class="sval" id="sv-acet">---</span><span class="sunit">ppm</span></span>
+          </div>
+          <div class="srow" id="sr-t">
+            <span class="sname">Temperature</span>
+            <span><span class="sval" id="sv-t">---</span><span class="sunit">°C</span></span>
+          </div>
+          <div class="srow" id="sr-h">
+            <span class="sname">Humidity</span>
+            <span><span class="sval" id="sv-h">---</span><span class="sunit">%</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sc">
+        <div class="sc-title">Reference Ranges</div>
+        <table class="rtable">
+          <tr><td>Hypoglycemia</td><td class="rn">&lt;70</td><td><span class="rpill rlow">Low</span></td></tr>
+          <tr><td>Normal</td><td class="rn">70–99</td><td><span class="rpill rnorm">Normal</span></td></tr>
+          <tr><td>Pre-diabetic</td><td class="rn">100–125</td><td><span class="rpill rpre">Caution</span></td></tr>
+          <tr><td>Diabetic</td><td class="rn">&gt;126</td><td><span class="rpill rhigh">High</span></td></tr>
+        </table>
+      </div>
+
+      <div class="sc">
+        <div class="sc-title">Device Log</div>
+        <div class="feedbox" id="feedbox"><div class="lsys">[sys] Dashboard ready.</div></div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- Demo warning banner (hidden when real device) -->
+      <div class="demo-banner" id="demoBanner" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Demo mode — simulated data. Connect to your GlucoBreath device for real readings.
+      </div>
+
+      <div class="stats-row">
+        <div class="scard cn"><div class="slbl">Readings</div><div class="sval2" id="stc">0</div><div class="ssub">This session</div></div>
+        <div class="scard ct"><div class="slbl">In Range</div><div class="sval2" id="stir">--%</div><div class="ssub">70–125 mg/dL</div></div>
+        <div class="scard cg"><div class="slbl">Session Avg</div><div class="sval2" id="stav">--</div><div class="ssub">mg/dL</div></div>
+        <div class="scard ca"><div class="slbl">Trend</div><div class="sval2" id="sttr" style="font-size:1.25rem">--</div><div class="ssub" id="stts">No data</div></div>
+      </div>
+
+      <div class="gcrow">
+        <div class="vcard">
+          <div class="vlbl">Blood Glucose Level</div>
+          <div class="gring" id="gring">
+            <canvas id="gc" width="520" height="520"></canvas>
+            <div class="gct">
+              <div class="gcv" id="gcv">--</div>
+              <div class="gcu">mg/dL</div>
+              <div class="gctm" id="gctm">awaiting data</div>
+            </div>
+          </div>
+          <div class="sbanner bunk" id="sbanner">Awaiting reading</div>
+        </div>
+
+        <div class="ccard">
+          <div class="chead">
+            <div class="ctitle">Glucose Trend</div>
+            <div class="tabs">
+              <button class="tab on" onclick="setW(this,20)">Live</button>
+              <button class="tab" onclick="setW(this,60)">1 min</button>
+              <button class="tab" onclick="setW(this,300)">5 min</button>
+              <button class="tab" onclick="setW(this,0)">All</button>
+            </div>
+          </div>
+          <div class="carea"><canvas id="tc"></canvas></div>
+        </div>
+      </div>
+
+      <div class="hcard">
+        <div class="hhead">
+          <div class="htitle">Reading History</div>
+          <button class="bclr" onclick="clearAll()">Clear</button>
+        </div>
+        <div class="tw">
+          <table>
+            <thead><tr><th>#</th><th>Time</th><th>Glucose</th><th>MQ-2</th><th>MQ-135</th><th>Acetone</th><th>Temp</th><th>Humidity</th><th>Status</th><th>Trend</th></tr></thead>
+            <tbody id="htbody"><tr id="emrow"><td colspan="10" style="text-align:center;padding:28px;color:var(--t4)">No readings yet. Connect your device to begin.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ══ ACCOUNTS ══ */
+let ACCTS=JSON.parse(localStorage.getItem('gb_accts')||'null')||{admin:{pass:'gluco123',role:'admin'},hitansh:{pass:'glucobreath',role:'user'}};
+function saveAccts(){localStorage.setItem('gb_accts',JSON.stringify(ACCTS))}
+function renderAcctList(){
+  const el=document.getElementById('acctList');el.innerHTML='';
+  Object.entries(ACCTS).forEach(([u,d])=>{
+    const row=document.createElement('div');row.className='acct-row';
+    row.innerHTML=`<span class="acct-name">${u}</span><span class="rpill acct-role ${d.role==='admin'?'role-admin':'role-user'}">${d.role}</span><button class="acct-del" onclick="delAcct('${u}')"${u==='admin'?' disabled title="Cannot delete admin"':''}>Remove</button>`;
+    el.appendChild(row);
+  });
+}
+function delAcct(u){if(u==='admin')return;delete ACCTS[u];saveAccts();renderAcctList()}
+function addAccount(){
+  const u=document.getElementById('newU').value.trim();
+  const p=document.getElementById('newP').value;
+  const err=document.getElementById('acctErr');
+  if(!u||!p){err.textContent='Fill both fields.';err.style.display='block';return}
+  if(ACCTS[u]){err.textContent='Username already exists.';err.style.display='block';return}
+  ACCTS[u]={pass:p,role:'user'};saveAccts();renderAcctList();
+  document.getElementById('newU').value='';document.getElementById('newP').value='';
+  err.style.display='none';
+}
+function openAcctModal(){renderAcctList();document.getElementById('acctModal').classList.add('open')}
+function closeAcctModal(){document.getElementById('acctModal').classList.remove('open')}
+document.getElementById('acctModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeAcctModal()});
+
+/* ══ GUIDE TOGGLE ══ */
+function toggleGuide(){
+  const b=document.getElementById('guideBody');
+  const a=document.getElementById('guideArrow');
+  const open=b.classList.toggle('open');
+  a.textContent=open?'▲':'▼';
+}
+
+/* ══ AUTH ══ */
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value;
+  const err=document.getElementById('lerr');
+  if(ACCTS[u]&&ACCTS[u].pass===p){
+    err.style.display='none';
+    document.getElementById('loginPage').style.display='none';
+    document.getElementById('app').classList.add('on');
+    document.getElementById('tuserLabel').textContent=u;
+    sessionStorage.setItem('gb_user',u);
+    initApp();
+  }else{err.style.display='block'}
+}
+function doLogout(){sessionStorage.removeItem('gb_user');location.reload()}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('loginPage').style.display!=='none')doLogin()
+});
+
+/* ══ ECG ANIMATION — realistic slow heartbeat ══ */
+const ecgC=document.getElementById('ecgCanvas');
+const ecgX=ecgC.getContext('2d');
+let ecgOff=0;
+// More realistic cardiac waveform: flat baseline, P wave, PR, QRS complex, T wave
+// Values are Y offsets from centre (negative = up on screen)
+const ECG_PATTERN=[
+  0,0,0,0,0,0,0,0,0,0,           // flat
+  1,2,2,1,0,                     // P wave
+  0,0,0,0,0,0,0,                 // PR interval
+  -2,-8,-22,30,6,-4,-1,          // QRS complex
+  0,0,0,                         // ST
+  2,5,7,8,7,5,3,1,0,             // T wave
+  0,0,0,0,0,0,0,0,0,0,           // long flat
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,
+  0,0,0,0,0,0,0,0,0,0,
+];
+const PL=ECG_PATTERN.length;
+
+function resizeECG(){
+  const w=ecgC.parentElement.clientWidth;
+  ecgC.width=w*window.devicePixelRatio;ecgC.height=60*window.devicePixelRatio;
+  ecgC.style.width=w+'px';ecgC.style.height='60px';
+  ecgX.scale(window.devicePixelRatio,window.devicePixelRatio);
+}
+resizeECG();window.addEventListener('resize',resizeECG);
+
+function drawECG(){
+  const W=ecgC.width/window.devicePixelRatio;
+  const H=60;const cy=H/2+4;
+  ecgX.clearRect(0,0,W,H);
+  // grid lines
+  ecgX.strokeStyle='rgba(0,180,166,0.08)';ecgX.lineWidth=.5;
+  for(let x=0;x<W;x+=24){ecgX.beginPath();ecgX.moveTo(x,0);ecgX.lineTo(x,H);ecgX.stroke()}
+  for(let y=0;y<H;y+=20){ecgX.beginPath();ecgX.moveTo(0,y);ecgX.lineTo(W,y);ecgX.stroke()}
+
+  // glow layer first
+  ecgX.beginPath();
+  const step=W/100;
+  for(let i=0;i<=100;i++){
+    const idx=Math.floor((i+ecgOff)%PL);
+    const y=cy-ECG_PATTERN[idx]*1.3;
+    if(i===0)ecgX.moveTo(0,y);else ecgX.lineTo(i*step,y);
+  }
+  ecgX.strokeStyle='rgba(0,180,166,0.18)';ecgX.lineWidth=7;ecgX.lineJoin='round';ecgX.lineCap='round';ecgX.stroke();
+
+  // main line
+  ecgX.beginPath();
+  for(let i=0;i<=100;i++){
+    const idx=Math.floor((i+ecgOff)%PL);
+    const y=cy-ECG_PATTERN[idx]*1.3;
+    if(i===0)ecgX.moveTo(0,y);else ecgX.lineTo(i*step,y);
+  }
+  ecgX.strokeStyle='rgba(0,200,188,0.95)';ecgX.lineWidth=1.8;ecgX.lineJoin='round';ecgX.lineCap='round';ecgX.stroke();
+
+  // scan dot at leading edge
+  const lidx=Math.floor((100+ecgOff)%PL);
+  const ly=cy-ECG_PATTERN[lidx]*1.3;
+  ecgX.beginPath();ecgX.arc(W,ly,3,0,Math.PI*2);
+  ecgX.fillStyle='rgba(0,210,195,0.9)';ecgX.shadowColor='rgba(0,210,195,0.8)';ecgX.shadowBlur=8;
+  ecgX.fill();ecgX.shadowBlur=0;
+
+  // fade right edge
+  const grad=ecgX.createLinearGradient(W-50,0,W,0);
+  grad.addColorStop(0,'rgba(10,24,52,0)');grad.addColorStop(1,'rgba(10,24,52,1)');
+  ecgX.fillStyle=grad;ecgX.fillRect(W-50,0,50,H);
+
+  ecgOff=(ecgOff+0.45)%PL;  // slower scroll speed for realistic ~65 BPM feel
+}
+setInterval(drawECG,28);
+
+/* ══ CLOCK ══ */
+setInterval(()=>{const el=document.getElementById('tclock');if(el)el.textContent=new Date().toTimeString().slice(0,8)},1000);
+
+/* ══ STATE ══ */
+let readings=[];let cwin=20;let gcur=0;let gaf=null;let ws=null;
+let isLive=false; // true = real device connected
+
+/* ══ GAUGE ══ */
+const GC=document.getElementById('gc');const GX=GC.getContext('2d');
+const GMIN=40,GMAX=300;
+const ZONES=[
+  {lo:40,hi:70,col:'#DC2626'},
+  {lo:70,hi:100,col:'#059669'},
+  {lo:100,hi:126,col:'#D97706'},
+  {lo:126,hi:300,col:'#DC2626'}
+];
+function v2a(v){return 0.75*Math.PI+Math.min(Math.max((v-GMIN)/(GMAX-GMIN),0),1)*1.5*Math.PI}
+function zcol(v){for(const z of ZONES)if(v>=z.lo&&v<z.hi)return z.col;return '#DC2626'}
+
+function drawG(val){
+  const S=520,cx=S/2,cy=S/2,R=S*0.4,TW=S*0.048;
+  const aS=0.75*Math.PI,aE=aS+1.5*Math.PI;
+  GX.clearRect(0,0,S,S);
+  GX.beginPath();GX.arc(cx,cy,R,aS,aE);
+  GX.lineWidth=TW;GX.strokeStyle='#EEF2F7';GX.lineCap='round';GX.stroke();
+  ZONES.forEach(z=>{
+    GX.beginPath();GX.arc(cx,cy,R,v2a(z.lo),v2a(Math.min(z.hi,GMAX)));
+    GX.lineWidth=TW;GX.strokeStyle=z.col+'20';GX.lineCap='butt';GX.stroke();
+  });
+  for(let v=GMIN;v<=GMAX;v+=10){
+    const isM=v%50===0,a=v2a(v);
+    const r1=R+TW*.55,r2=r1+(isM?TW*.9:TW*.45);
+    GX.beginPath();GX.moveTo(cx+r1*Math.cos(a),cy+r1*Math.sin(a));
+    GX.lineTo(cx+r2*Math.cos(a),cy+r2*Math.sin(a));
+    GX.lineWidth=isM?2:1;GX.strokeStyle=isM?'#94A3B8':'#CBD5E1';GX.stroke();
+    if(isM){
+      const rL=r2+S*.032;
+      GX.font=`700 ${S*.032}px 'Space Mono',monospace`;
+      GX.fillStyle='#64748B';GX.textAlign='center';GX.textBaseline='middle';
+      GX.fillText(v,cx+rL*Math.cos(a),cy+rL*Math.sin(a));
+    }
+  }
+  if(val<=0)return;
+  const col=zcol(val);
+  GX.save();GX.shadowColor=col;GX.shadowBlur=22;
+  GX.beginPath();GX.arc(cx,cy,R,aS,v2a(val));
+  GX.lineWidth=TW*.4;GX.strokeStyle=col+'40';GX.lineCap='round';GX.stroke();
+  GX.restore();
+  GX.beginPath();GX.arc(cx,cy,R,aS,v2a(val));
+  GX.lineWidth=TW;GX.strokeStyle=col;GX.lineCap='round';GX.stroke();
+  const na=v2a(val);const ndx=cx+R*Math.cos(na),ndy=cy+R*Math.sin(na);
+  GX.save();GX.shadowColor=col;GX.shadowBlur=14;
+  GX.beginPath();GX.arc(ndx,ndy,TW*.55,0,Math.PI*2);GX.fillStyle=col;GX.fill();
+  GX.restore();
+  GX.beginPath();GX.arc(ndx,ndy,TW*.25,0,Math.PI*2);GX.fillStyle='#fff';GX.fill();
+}
+drawG(0);
+function animG(t){
+  if(gaf)cancelAnimationFrame(gaf);
+  function step(){const d=t-gcur;if(Math.abs(d)<.08){gcur=t;drawG(gcur);return}gcur+=d*.09;drawG(gcur);gaf=requestAnimationFrame(step);}
+  step();
+}
+
+/* ══ TREND CHART ══ */
+const tch=new Chart(document.getElementById('tc').getContext('2d'),{
+  type:'line',
+  data:{labels:[],datasets:[{
+    label:'Glucose',data:[],borderColor:'#1a3461',borderWidth:2.2,
+    pointRadius:3.5,pointBackgroundColor:'#1a3461',pointBorderColor:'#fff',pointBorderWidth:1.5,
+    fill:true,backgroundColor:ctx=>{
+      const g=ctx.chart.ctx.createLinearGradient(0,0,0,ctx.chart.height);
+      g.addColorStop(0,'rgba(26,52,97,.18)');g.addColorStop(1,'rgba(26,52,97,.01)');return g;
+    },tension:.42
+  }]},
+  options:{
+    responsive:true,maintainAspectRatio:false,animation:{duration:300},
+    interaction:{intersect:false,mode:'index'},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:'#0D1520',titleColor:'#5C728A',bodyColor:'#F1F5F9',padding:11,cornerRadius:9,callbacks:{label:c=>` ${c.parsed.y.toFixed(1)} mg/dL`}}},
+    scales:{
+      x:{grid:{color:'#F1F5F9'},ticks:{color:'#94A3B8',font:{family:'Space Mono',size:9},maxTicksLimit:7}},
+      y:{min:40,max:300,grid:{color:'#F1F5F9'},ticks:{color:'#94A3B8',font:{family:'Space Mono',size:9},callback:v=>v}}
+    }
+  }
+});
+function setW(el,n){document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));el.classList.add('on');cwin=n;refChart()}
+function refChart(){const d=cwin>0?readings.slice(-cwin):readings;tch.data.labels=d.map(r=>r.ts);tch.data.datasets[0].data=d.map(r=>r.g);tch.update('none')}
+
+/* ══ CLASSIFY ══ */
+function classify(g){
+  if(g<70)return{label:'Low — Hypoglycemia',bcls:'blow',pcls:'rlow'};
+  if(g<100)return{label:'Normal',bcls:'bnorm',pcls:'rnorm'};
+  if(g<126)return{label:'Pre-diabetic',bcls:'bpre',pcls:'rpre'};
+  return{label:'High — Diabetic range',bcls:'bhigh',pcls:'rhigh'};
+}
+function trend3(rs){
+  if(rs.length<3)return{lbl:'--',sub:'Insufficient data',cls:''};
+  const d=rs[rs.length-1].g-rs[rs.length-3].g;
+  if(d>5)return{lbl:'+'+d.toFixed(1),sub:'Rising',cls:'tup'};
+  if(d<-5)return{lbl:d.toFixed(1),sub:'Falling',cls:'tdown'};
+  return{lbl:'~0',sub:'Stable',cls:'tflat'};
+}
+
+/* ══ INJECT READING ══ */
+function inject(g,mq2,mq135,acet,temp,hum){
+  const ts=new Date().toTimeString().slice(0,8);
+  const cl=classify(g);
+  readings.push({g,mq2,mq135,acet,temp,hum,ts,cl});
+  animG(g);
+  document.getElementById('gcv').textContent=g.toFixed(1);
+  document.getElementById('gctm').textContent=ts;
+  const ring=document.getElementById('gring');
+  ring.classList.remove('rpulse');void ring.offsetWidth;ring.classList.add('rpulse');
+  const ban=document.getElementById('sbanner');
+  ban.className='sbanner '+cl.bcls+' shimmer';ban.textContent=cl.label;
+  const pulse=id=>{const r=document.getElementById('sr-'+id);r.classList.remove('pulse-update');void r.offsetWidth;r.classList.add('pulse-update')};
+  setSV('g',g.toFixed(1));pulse('g');
+  setSV('mq2',mq2!==null?mq2:'---');pulse('mq2');
+  setSV('mq135',mq135!==null?mq135:'---');pulse('mq135');
+  setSV('acet',acet!==null?parseFloat(acet).toFixed(2):'---');pulse('acet');
+  setSV('t',temp!==null?parseFloat(temp).toFixed(1):'---');pulse('t');
+  setSV('h',hum!==null?parseFloat(hum).toFixed(1):'---');pulse('h');
+  const gs=readings.map(r=>r.g);
+  document.getElementById('stc').textContent=readings.length;
+  document.getElementById('stav').textContent=(gs.reduce((a,b)=>a+b,0)/gs.length).toFixed(1);
+  document.getElementById('stir').textContent=Math.round(readings.filter(r=>r.g>=70&&r.g<=125).length/readings.length*100)+'%';
+  const tr=trend3(readings);
+  const tel=document.getElementById('sttr');tel.textContent=tr.lbl;tel.className='sval2 '+tr.cls;
+  document.getElementById('stts').textContent=tr.sub;
+  refChart();
+  const tb=document.getElementById('htbody');
+  const em=document.getElementById('emrow');if(em)em.remove();
+  const row=document.createElement('tr');row.className='new-row';
+  row.innerHTML=`<td class="tnum">${readings.length}</td><td>${ts}</td>
+    <td class="tnum">${g.toFixed(1)}</td>
+    <td class="traw">${mq2!==null?mq2:'—'}</td>
+    <td class="traw">${mq135!==null?mq135:'—'}</td>
+    <td class="traw">${acet!==null?parseFloat(acet).toFixed(2):'—'}</td>
+    <td class="traw">${temp!==null?parseFloat(temp).toFixed(1)+'°':'—'}</td>
+    <td class="traw">${hum!==null?parseFloat(hum).toFixed(0)+'%':'—'}</td>
+    <td><span class="badge ${cl.pcls}">${cl.label}</span></td>
+    <td class="${tr.cls}">${tr.lbl}</td>`;
+  tb.insertBefore(row,tb.firstChild);
+  log(`[data] g=${g.toFixed(1)} mq2=${mq2} mq135=${mq135} acet=${acet} t=${temp} h=${hum}`,'ok');
+}
+function setSV(id,v){document.getElementById('sv-'+id).textContent=v}
+
+/* ══ LOG ══ */
+function log(msg,type='sys'){
+  const box=document.getElementById('feedbox');
+  const d=document.createElement('div');d.className='l'+type;d.textContent=msg;
+  box.appendChild(d);box.scrollTop=box.scrollHeight;
+}
+
+/* ══ SENSOR PANEL VISIBILITY ══ */
+function showSensors(show){
+  document.getElementById('sensorOffMsg').style.display=show?'none':'block';
+  document.getElementById('sensorRows').style.display=show?'block':'none';
+}
+
+/* ══ CONNECTION PILL + BAR ══ */
+const ESP_IP='192.168.4.1',ESP_PORT=81;
+
+function setPill(state){
+  const p=document.getElementById('wspill'),t=document.getElementById('wsptxt');
+  const bar=document.getElementById('connBar'),bt=document.getElementById('connBarTxt');
+  p.className='wspill'+(state==='live'?' live':state==='err'?' err':state==='connecting'?' connecting':'');
+  const labels={live:'Connected',err:'Connection error',connecting:'Connecting…',off:'Not connected'};
+  t.textContent=labels[state]||'Not connected';
+  bar.className='conn-status-bar'+(state==='live'?' live':state==='err'?' err':'');
+  bt.textContent=labels[state]||'Not connected';
+  document.getElementById('btnConn').style.display=state==='live'?'none':'block';
+  document.getElementById('btnDisc').style.display=state==='live'?'block':'none';
+  if(state==='live'){showSensors(true)}else if(state!=='connecting'){showSensors(false)}
+}
+
+function doConnect(){
+  if(ws)ws.close();
+  setPill('connecting');
+  log(`[sys] Connecting to ws://${ESP_IP}:${ESP_PORT}`,'sys');
+  try{ws=new WebSocket(`ws://${ESP_IP}:${ESP_PORT}`);}catch(e){log('[err] '+e.message,'errc');setPill('err');return}
+  ws.onopen=()=>{
+    setPill('live');
+    log('[sys] Connected to GlucoBreath device','sys');
+    isLive=true;
+    stopDemo();
+    document.getElementById('demoBanner').style.display='none';
+  };
+  ws.onmessage=ev=>parseMsg(ev.data);
+  ws.onerror=()=>{log('[err] WebSocket error. Are you on the GlucoBreath WiFi?','errc');setPill('err')};
+  ws.onclose=ev=>{log(`[sys] Closed (${ev.code}).`,'sys');setPill('off');ws=null;isLive=false};
+}
+function doDisc(){if(ws){ws.close();ws=null}setPill('off');isLive=false}
+
+function parseMsg(raw){
+  try{
+    const d=JSON.parse(raw);
+    const g=d.g??d.glucose??d.value??null;
+    if(g!==null)inject(parseFloat(g),d.mq2??null,d.mq135??null,d.acet??null,d.t??null,d.h??null);
+    else log('[raw] '+raw,'sys');
+  }catch{const n=parseFloat(raw);if(!isNaN(n))inject(n,null,null,null,null,null);else log('[raw] '+raw,'sys')}
+}
+
+/* ══ CLEAR ══ */
+function clearAll(){
+  readings=[];
+  document.getElementById('htbody').innerHTML='<tr id="emrow"><td colspan="10" style="text-align:center;padding:28px;color:var(--t4)">History cleared.</td></tr>';
+  ['stc','stav'].forEach(i=>document.getElementById(i).textContent='--');
+  document.getElementById('stir').textContent='--%';
+  document.getElementById('sttr').textContent='--';document.getElementById('stts').textContent='No data';
+  document.getElementById('gcv').textContent='--';document.getElementById('gctm').textContent='awaiting data';
+  document.getElementById('sbanner').className='sbanner bunk';document.getElementById('sbanner').textContent='Awaiting reading';
+  gcur=0;drawG(0);refChart();
+  log('[sys] History cleared.','sys');
+}
+
+/* ══ DEMO ══ */
+let demoT=null,demoB=88;
+function startDemo(){
+  if(ws)return;
+  log('[sys] Demo mode — simulated readings until device connects.','sys');
+  document.getElementById('demoBanner').style.display='flex';
+  showSensors(true); // show sensors in demo mode too
+  demoT=setInterval(()=>{
+    if(ws){stopDemo();return}
+    demoB+=(Math.random()-.47)*5;demoB=Math.max(58,Math.min(210,demoB));
+    const g=parseFloat(demoB.toFixed(1));
+    inject(g,Math.round(300+Math.random()*200),Math.round(150+g*1.8+Math.random()*30),parseFloat((.2+Math.random()*.8).toFixed(2)),parseFloat((26+Math.random()*4).toFixed(1)),parseFloat((55+Math.random()*20).toFixed(1)));
+  },2800);
+}
+function stopDemo(){clearInterval(demoT);demoT=null}
+
+function initApp(){
+  setTimeout(()=>{log('[sys] No device connected. Demo starts in 3 s.','sys');setTimeout(startDemo,3000)},400);
+}
+
+if(sessionStorage.getItem('gb_user')){
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('app').classList.add('on');
+  const u=sessionStorage.getItem('gb_user');
+  document.getElementById('tuserLabel').textContent=u;
+  initApp();
+}
+</script>
+</body>
+</html>
